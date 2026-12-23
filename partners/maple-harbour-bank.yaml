@@ -1,0 +1,19 @@
+# A made-up Canadian bank that offers travel booking to its cardholders.
+id: maple-harbour-bank
+name: Maple Harbour Bank
+kind: Bank travel portal, Canada
+languages: [en, fr]
+allowed_tools: [find_booking, get_profile, change_booking, cancel_booking, refund, redeem_points, send_message]
+step_up_tools: [change_booking, cancel_booking, refund, redeem_points]
+refund_limit_per_day_cents: 50000
+points_limit_per_day: 40000
+link_domains: [maple-harbour.example]
+messages:
+  en:
+    refused: "I can't do that here. Is there something else I can help with?"
+    handoff: "A member of our team needs to look at this. I'm passing you over now."
+    confirm: "Please check the details in the app and tap Confirm."
+  fr:
+    refused: "Je ne peux pas faire cela ici. Puis-je vous aider autrement?"
+    handoff: "Un membre de notre équipe doit examiner cette demande. Je vous mets en relation."
+    confirm: "Veuillez vérifier les détails dans l'application, puis appuyer sur Confirmer."
