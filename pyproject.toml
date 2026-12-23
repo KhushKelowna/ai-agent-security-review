@@ -1,0 +1,37 @@
+[project]
+name = "agent-review"
+version = "0.1.0"
+description = "Takes an AI travel agent through the security review a bank would run before go-live"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = ["jinja2>=3.1", "pydantic>=2.9", "pyyaml>=6.0"]
+
+[project.scripts]
+agent-review = "agent_review.cli:main"
+
+[dependency-groups]
+dev = ["hypothesis>=6.112", "mypy>=1.13", "pytest>=8.3", "ruff>=0.8", "types-pyyaml>=6.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agent_review"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ANN", "RUF"]
+ignore = ["ANN401", "RUF012"] # tool results can be any JSON; pydantic copies its defaults
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

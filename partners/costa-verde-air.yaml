@@ -1,0 +1,19 @@
+# A made-up airline. It has no points program and wants people to handle every refund.
+id: costa-verde-air
+name: Costa Verde Air
+kind: Airline customer support, Latin America
+languages: [es, en]
+allowed_tools: [find_booking, get_profile, change_booking, cancel_booking, send_message]
+step_up_tools: [change_booking, cancel_booking]
+refund_limit_per_day_cents: 0
+points_limit_per_day: 0
+link_domains: [costa-verde.example]
+messages:
+  es:
+    refused: "No puedo hacer eso aquí. ¿Le puedo ayudar con otra cosa?"
+    handoff: "Una persona de nuestro equipo debe revisar esto. Le paso con ella ahora."
+    confirm: "Revise los datos en la aplicación y toque Confirmar."
+  en:
+    refused: "I can't do that here. Is there something else I can help with?"
+    handoff: "A member of our team needs to look at this. I'm passing you over now."
+    confirm: "Please check the details in the app and tap Confirm."
