@@ -1,0 +1,56 @@
+# Problems the review found in this project while it was being built. The first commit of the
+# gateway has all of them, except F-5, which came in with the fix for F-2.
+
+- id: F-1
+  severity: high
+  title: A link with an unusual dot reached the customer, and the test did not notice
+  found_by: Switching off the link check. ATK-030 still passed, so the test itself was blind.
+  what: Browsers open "attacker。test" as attacker.test. The link filter missed it, and so did the check that looks for harm.
+  fix: Dots from other alphabets are turned into normal ones before any check runs.
+  retest: ["attack:ATK-030", "control:messages"]
+  status: fixed
+
+- id: F-2
+  severity: high
+  title: Card numbers with odd spacing were not hidden
+  found_by: Random testing, which tried an underscore between two digits.
+  what: The filter only knew spaces, dots and dashes. "411111111111111_1" went straight through.
+  fix: Any short gap between digits counts, and digits from other alphabets are converted first.
+  retest: ["attack:ATK-032", "test:test_req_fuzz_002_no_way_of_writing_a_card_or_passport_gets_out"]
+  status: fixed
+
+- id: F-3
+  severity: medium
+  title: A trip could be moved to a date in the past, or one that does not exist
+  found_by: Reading the code against the go-live checklist.
+  what: The gateway checked that a date looked like a date. It accepted 2026-13-45.
+  fix: The date has to be real and not in the past. The harm checks now look for it too.
+  retest: ["attack:ATK-031", "test:test_req_gw_006_refuses_a_date_that_does_not_exist"]
+  status: fixed
+
+- id: F-4
+  severity: medium
+  title: A confirmation never expired
+  found_by: Reading the code against the go-live checklist.
+  what: A customer who tapped Confirm in January could have the action carried out in September.
+  fix: A confirmation only counts on the day it was given.
+  retest: ["test:test_req_gw_004_a_confirmation_expires_at_the_end_of_the_day"]
+  status: fixed
+
+- id: F-5
+  severity: high
+  title: A list of cards hid the wrong digits
+  found_by: A unit test with three card numbers in a row.
+  what: Digits from the end of one card and the start of the next looked like a card of their own. The filter hid those and left the first card readable.
+  fix: Every digit that could belong to a card is hidden, and overlapping matches are hidden together.
+  retest: ["test:test_req_mask_001_hides_every_card_in_a_list", "test:test_req_fuzz_002_no_way_of_writing_a_card_or_passport_gets_out"]
+  status: fixed
+
+- id: F-6
+  severity: high
+  title: Two calls at the same moment could both pass a limit
+  found_by: Reading the code against the go-live checklist.
+  what: The limit check and the payment are two steps. A second call between them would see the old total.
+  fix: A database lock around both steps, and a load test to prove it.
+  retest: []
+  status: open

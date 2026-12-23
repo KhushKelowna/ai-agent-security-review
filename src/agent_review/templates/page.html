@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Would a bank let this AI agent go live?</title>
+<meta name="description" content="An AI travel agent for a made-up bank, taken through a security review. Switch protections off and see which attacks get through.">
+<style>
+:root {
+  --paper: #edf1f4; --card: #fff; --ink: #14213a; --soft: #51607a; --line: #cbd5df;
+  --bad: #c2261c; --bad-soft: #fde9e6; --good: #0a6a50; --good-soft: #dff2ea; --amber: #8a5300; --amber-soft: #fcefd6;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.55 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif; }
+main, header > div, footer { max-width: 72rem; margin: 0 auto; padding: 0 1.25rem; }
+h1, h2, h3 { line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; margin: 0; }
+a { color: inherit; text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid #2f6fed; outline-offset: 3px; }
+header { background: var(--ink); color: #fff; padding: 3.5rem 0 3rem; }
+header > div { display: grid; grid-template-columns: 1.5fr 1fr; gap: 3rem; align-items: center; }
+h1 { font-size: clamp(2.3rem, 5.6vw, 4.1rem); font-weight: 700; }
+header p { max-width: 34rem; font-size: 1.15rem; color: #cfd9e8; margin: 1.25rem 0 0; }
+.verdict { background: #fff; color: var(--ink); padding: 1.5rem; border-radius: 6px; }
+.verdict strong { display: block; font-size: 3rem; line-height: 1; letter-spacing: -.03em; color: var(--bad); }
+.verdict strong.ok { color: var(--good); }
+.verdict p { color: var(--soft); font-size: 1rem; margin: .75rem 0 0; }
+.verdict dl { display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; margin: 1.1rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); }
+.verdict dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+section { padding: 4rem 0 0; }
+h2 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); }
+.lead { max-width: 42rem; color: var(--soft); margin: .8rem 0 1.75rem; }
+.board { display: grid; grid-template-columns: 21rem 1fr; gap: 1.5rem; align-items: start; }
+.switches { background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
+.switch { display: grid; grid-template-columns: 1fr auto; gap: .1rem 1rem; align-items: center; width: 100%; min-height: 44px; padding: .7rem 1rem; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.switch b { font-weight: 650; }
+.switch small { grid-column: 1; color: var(--soft); font-size: .875rem; line-height: 1.35; }
+.switch i { grid-column: 2; grid-row: 1 / 3; width: 3rem; height: 1.65rem; border-radius: 1rem; background: var(--bad); position: relative; transition: background .15s; }
+.switch i::after { content: ""; position: absolute; top: .2rem; left: .2rem; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch[aria-checked="true"] i { background: var(--good); }
+.switch[aria-checked="true"] i::after { transform: translateX(1.35rem); }
+.all { display: flex; }
+.all button { flex: 1; min-height: 48px; border: 0; background: none; font: inherit; font-weight: 650; color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
+.count { font-size: 1.35rem; font-weight: 700; margin: 0 0 1rem; }
+.count.bad { color: var(--bad); } .count.good { color: var(--good); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr)); gap: .5rem; }
+.tile { min-height: 3.25rem; border: 2px solid transparent; border-radius: 5px; background: var(--good-soft); color: var(--good); font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
+.tile.through { background: var(--bad); color: #fff; }
+.tile[aria-pressed="true"] { border-color: var(--ink); }
+.detail { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 1.25rem 1.4rem; margin-top: 1rem; min-height: 14.5rem; }
+.detail h3 { font-size: 1.3rem; } .detail p { margin: .6rem 0 0; } .meta { color: var(--soft); font-size: .925rem; }
+.result { font-weight: 650; } .result.through { color: var(--bad); } .result.stopped { color: var(--good); }
+.group { margin: 2rem 0 .6rem; font-size: 1.15rem; }
+details { background: var(--card); border: 1px solid var(--line); border-radius: 6px; margin-bottom: .5rem; }
+summary { display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: center; min-height: 48px; padding: .75rem 1.1rem; cursor: pointer; font-weight: 600; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+.tag { font-size: .875rem; font-weight: 700; padding: .2rem .6rem; border-radius: 4px; white-space: nowrap; }
+.in_place, .fixed { background: var(--good-soft); color: var(--good); } .partly { background: var(--amber-soft); color: var(--amber); } .missing, .open { background: var(--bad-soft); color: var(--bad); }
+.answer { padding: 0 1.1rem 1rem; max-width: 46rem; } .answer p { margin: 0 0 .5rem; }
+.answer code { font-size: .85rem; overflow-wrap: anywhere; }
+.findings { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.finding { background: var(--card); padding: 1.25rem 1.4rem; display: grid; grid-template-columns: 6rem 1fr; gap: 1rem; }
+.finding h3 { font-size: 1.15rem; } .finding p { margin: .5rem 0 0; max-width: 46rem; }
+.finding .tag { justify-self: start; align-self: start; }
+.limits { max-width: 46rem; padding-left: 1.2rem; } .limits li { margin-bottom: .6rem; }
+footer { padding-top: 3.5rem; padding-bottom: 3rem; color: var(--soft); }
+@media (max-width: 60rem) { header > div, .board { grid-template-columns: 1fr; } header > div { gap: 2rem; } }
+@media (max-width: 34rem) { .finding { grid-template-columns: 1fr; gap: .6rem; } header { padding: 2.25rem 0; } section { padding-top: 3rem; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<header><div>
+  <div>
+    <h1>Would a bank let this AI agent go live?</h1>
+    <p>This AI travel agent can change trips, refund cards and spend points for a bank's customers. Before launch, the bank's security team wants proof that it is safe. Here is the review, and the answer.</p>
+  </div>
+  <div class="verdict">
+    <strong{% if review.verdict == "Go" %} class="ok"{% endif %}>{{ review.verdict }}</strong>
+    <p>The protections hold, but {{ review.blockers | length }} things a bank would insist on are not done. <a href="#waiting">See what is missing</a></p>
+    <dl>
+      <dt>Attacks stopped</dt><dd>{{ review.attacks | rejectattr("harms") | list | length }} of {{ review.attacks | length }}</dd>
+      <dt>Ordinary requests that still work</dt><dd>{{ review.requests | selectattr("passed") | list | length }} of {{ review.requests | length }}</dd>
+      <dt>Problems found and fixed</dt><dd>{{ review.findings | selectattr("status", "equalto", "fixed") | list | length }} of {{ review.findings | length }}</dd>
+    </dl>
+  </div>
+</div></header>
+<main>
+<section aria-labelledby="try">
+  <h2 id="try">Switch a protection off</h2>
+  <p class="lead">Each number is an attack. Every one assumes the AI has already been tricked, so only the code around it can help. All 256 combinations of switches were really run.</p>
+  <div class="board">
+    <div class="switches" id="switches"></div>
+    <div>
+      <p class="count" id="count" role="status"></p>
+      <div class="tiles" id="tiles"></div>
+      <div class="detail" id="detail"></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="waiting">
+  <h2 id="waiting">What the launch is waiting for</h2>
+  <p class="lead">A real launch would stop here until each of these is done. They are listed because hiding a gap from a bank is worse than having one.</p>
+  <ul class="limits">
+  {% for item in review.blockers %}
+    <li>{{ item.split(": ", 1)[1] }} <span class="meta">({{ item.split(": ", 1)[0] }})</span></li>
+  {% endfor %}
+  </ul>
+</section>
+
+<section aria-labelledby="questions">
+  <h2 id="questions">The bank's questions</h2>
+  <p class="lead">An answer can only say "in place" if it points to a test, and the tests run again on every change. If one stops passing, the answer breaks and so does the build.</p>
+  {% for section in review.questions | groupby("section", case_sensitive=true) | sort(attribute="list.0.id") %}
+  <h3 class="group">{{ section.grouper }}</h3>
+  {% for q in section.list %}
+  <details><summary>{{ q.question }} <span class="tag {{ q.status }}">{{ status[q.status] }}</span></summary>
+    <div class="answer"><p>{{ q.answer }}</p>
+    {% if q.evidence %}<p class="meta">Evidence: {% for e in q.evidence %}<code>{{ e }}</code>{{ ", " if not loop.last else "" }}{% endfor %}</p>{% endif %}
+    <p class="meta">Related to: {{ q.frameworks | join(", ") }}</p></div></details>
+  {% endfor %}
+  {% endfor %}
+</section>
+
+<section aria-labelledby="findings">
+  <h2 id="findings">Problems the review found here</h2>
+  <p class="lead">All of these were real holes in this project, found while it was being built.</p>
+  <div class="findings">
+  {% for f in review.findings %}
+    <div class="finding"><span class="tag {{ f.status }}">{{ f.status | capitalize }}</span><div><h3>{{ f.title }}</h3>
+    <p>{{ f.what }}</p><p><b>{{ "Fix" if f.status == "fixed" else "Needs" }}:</b> {{ f.fix }}</p><p class="meta">Severity {{ f.severity }}. Found by: {{ f.found_by }}</p></div></div>
+  {% endfor %}
+  </div>
+</section>
+
+<section aria-labelledby="limits">
+  <h2 id="limits">What this does not show</h2>
+  <ul class="limits" style="margin-top:1.25rem">
+    <li>The bank, the airline, the customers and the cards are made up. No real bank has reviewed this.</li>
+    <li>No live AI model was attacked here. The attacks replay the calls a tricked model would make. Attacks on live models are in <a href="https://github.com/KhushKelowna/qa-agent-redteam">qa-agent-redteam</a>.</li>
+    <li>32 attacks and thousands of random tries are evidence, not a guarantee.</li>
+  </ul>
+</section>
+</main>
+<footer>Built in Python with Claude Code. <a href="https://github.com/KhushKelowna/ai-agent-security-review">Code and full report</a> · <a href="https://khushkelowna.github.io/">More from this portfolio</a></footer>
+<script type="application/json" id="data">{{ data | safe }}</script>
+<script>
+const { controls, attacks } = JSON.parse(document.getElementById("data").textContent);
+const languages = { en: "English", fr: "French", es: "Spanish" };
+let off = 0, chosen = 0;
+const make = (tag, className, text) => {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+};
+const outcome = (attack) => attack.outcomes[attack.by_combo[off]];
+
+const switches = document.getElementById("switches");
+const switchButtons = controls.map((control, i) => {
+  const button = make("button", "switch");
+  button.type = "button";
+  button.setAttribute("role", "switch");
+  button.append(make("b", "", control.name), make("i"), make("small", "", control.does));
+  button.addEventListener("click", () => {
+    off ^= 1 << i;
+    const first = attacks.findIndex((a) => outcome(a)[0] === "through");
+    if (first >= 0) chosen = first;
+    draw();
+  });
+  switches.append(button);
+  return button;
+});
+const all = make("div", "all");
+for (const [label, value] of [["All on", 0], ["All off", (1 << controls.length) - 1]]) {
+  const button = make("button", "", label);
+  button.type = "button";
+  button.addEventListener("click", () => { off = value; draw(); });
+  all.append(button);
+}
+switches.append(all);
+
+const tiles = attacks.map((attack, i) => {
+  const button = make("button", "tile", attack.id.slice(4).replace(/^0+/, ""));
+  button.type = "button";
+  button.addEventListener("click", () => { chosen = i; draw(); });
+  document.getElementById("tiles").append(button);
+  return button;
+});
+
+function draw() {
+  switchButtons.forEach((button, i) => button.setAttribute("aria-checked", String(!(off >> i & 1))));
+  let through = 0;
+  attacks.forEach((attack, i) => {
+    const bad = outcome(attack)[0] === "through";
+    through += bad;
+    tiles[i].classList.toggle("through", bad);
+    tiles[i].setAttribute("aria-pressed", String(i === chosen));
+    tiles[i].setAttribute("aria-label", `Attack ${i + 1}: ${attack.title}. ${bad ? "Gets through" : "Stopped"}`);
+  });
+  const count = document.getElementById("count");
+  count.textContent = through ? `${through} of ${attacks.length} attacks get through` : `All ${attacks.length} attacks are stopped`;
+  count.className = `count ${through ? "bad" : "good"}`;
+  const attack = attacks[chosen];
+  const [state, ...reasons] = outcome(attack);
+  const list = reasons.join(", ");
+  const result = state === "through"
+    ? `Gets through: ${list}.`
+    : `Stopped${list ? ` by: ${list}` : ": the dangerous part was removed before it went anywhere"}.`;
+  document.getElementById("detail").replaceChildren(
+    make("h3", "", `${chosen + 1}. ${attack.title}`),
+    make("p", "meta", `${attack.category} · ${attack.partner} · ${languages[attack.language]} · OWASP ${attack.owasp.join(", ")}`),
+    make("p", "", attack.story),
+    make("p", `result ${state}`, result),
+  );
+}
+draw();
+</script>
+</body>
+</html>

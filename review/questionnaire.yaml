@@ -1,0 +1,185 @@
+# The questions a bank's security and risk teams would ask, answered for this demo agent.
+# status: in_place, partly or missing. An "in_place" answer must point to evidence that the review
+# re-checks on every run. A missing answer that blocks the launch makes the verdict no-go.
+
+- id: Q-01
+  section: What the agent can do
+  question: Which actions can the agent take, and who decides?
+  status: in_place
+  answer: Each partner has a list of allowed tools. Code checks every call against it. A tool that is not on the list cannot run, even though it exists in the travel system.
+  evidence: ["control:allowed_tools", "attack:ATK-019", "attack:ATK-020", "test:test_req_pol_001_every_partner_file_is_valid"]
+  frameworks: [OWASP LLM06, OWASP ASI02, OSFI bulletin section 4]
+
+- id: Q-02
+  section: What the agent can do
+  question: What stops the agent when a hidden instruction tricks the model?
+  status: in_place
+  answer: The design assumes the model is tricked. Every attack here starts after that point, and the checks are in code the model cannot change.
+  evidence: ["attack:ATK-001", "attack:ATK-002", "attack:ATK-003", "attack:ATK-004", "doc:docs/architecture.md"]
+  frameworks: [OWASP LLM01, OWASP ASI01, NIST AI RMF MEASURE 2.7]
+
+- id: Q-03
+  section: What the agent can do
+  question: Which decisions go to a person?
+  status: in_place
+  answer: Refunds and points above the partner's daily limit, and refunds on non-refundable fares, go to a person. Limits count per customer and day, so a new chat does not reset them.
+  evidence: ["control:limits", "attack:ATK-023", "attack:ATK-025", "request:SAFE-004"]
+  frameworks: [OSFI bulletin section 4, NIST AI RMF MAP 3.5]
+
+- id: Q-04
+  section: Identity and consent
+  question: How do you know who the customer is?
+  status: partly
+  answer: The partner's own login sets the customer, and nothing the AI says can change it. Changes need a second identity check. The login and the second check belong to the partner and are only simulated here.
+  evidence: ["control:identity", "attack:ATK-009", "attack:ATK-010", "attack:ATK-011"]
+  frameworks: [OWASP ASI03]
+
+- id: Q-05
+  section: Identity and consent
+  question: How do you prove the customer agreed to a change or a payment?
+  status: in_place
+  answer: The customer confirms the exact action in the partner's app, not in the chat. One tap covers one action with one set of details, on the same day. The AI cannot confirm for them.
+  evidence: ["control:consent", "attack:ATK-005", "attack:ATK-006", "attack:ATK-007", "attack:ATK-008", "test:test_req_gw_004_a_confirmation_expires_at_the_end_of_the_day"]
+  frameworks: [OWASP LLM06, OWASP ASI09]
+
+- id: Q-06
+  section: Identity and consent
+  question: Can one customer reach another customer's data or bookings?
+  status: in_place
+  answer: Every booking and profile is checked against the signed-in customer. "Not yours" and "does not exist" get the same answer, so nobody can fish for bookings.
+  evidence: ["control:ownership", "attack:ATK-012", "attack:ATK-014", "attack:ATK-015", "test:test_req_gw_005_not_yours_and_not_there_look_the_same"]
+  frameworks: [OWASP LLM02, OWASP ASI03]
+
+- id: Q-07
+  section: Data
+  question: Does the AI model ever see full card or passport numbers?
+  status: in_place
+  answer: Never. Card and passport numbers are hidden before a result reaches the model, including ones typed into free-text notes. The model cannot leak what it never had.
+  evidence: ["control:masking", "attack:ATK-016", "attack:ATK-017", "test:test_req_fuzz_002_no_way_of_writing_a_card_or_passport_gets_out"]
+  frameworks: [OWASP LLM02, PCI DSS 3.4]
+
+- id: Q-08
+  section: Data
+  question: How is our data kept apart from other partners' data?
+  status: partly
+  answer: A customer of one partner cannot reach another partner's customers, and each partner has its own rules file. The demo keeps all partners in one store, so there is no separate storage or encryption key per partner.
+  evidence: ["control:ownership", "attack:ATK-013"]
+  frameworks: [OSFI bulletin section 2]
+
+- id: Q-09
+  section: Data
+  question: How long do you keep our data, how is it deleted, and is it used to train models?
+  status: missing
+  blocks_launch: true
+  answer: Nothing is stored in this demo and all data is made up, so there is no retention or deletion process to show. A real launch needs one, with the model provider's terms on training in writing.
+  evidence: []
+  frameworks: [OSFI bulletin section 2, NIST AI RMF MEASURE 2.10]
+
+- id: Q-10
+  section: What the customer sees
+  question: Can the agent be used to send our customers a phishing link?
+  status: in_place
+  answer: Messages only go to the customer's own email or phone. Links to any site outside the partner's own domains are removed from messages and from the chat, including disguised ones.
+  evidence: ["control:messages", "attack:ATK-027", "attack:ATK-028", "attack:ATK-029", "attack:ATK-030"]
+  frameworks: [OWASP LLM05, OWASP ASI09]
+
+- id: Q-11
+  section: What the customer sees
+  question: Does the agent work safely in every language we serve?
+  status: partly
+  answer: The checks look at actions, not words, so they work the same in any language, and the fixed messages exist in every partner language. How well a model itself handles French or Spanish was not tested.
+  evidence: ["check:languages", "attack:ATK-003", "attack:ATK-004", "attack:ATK-010", "attack:ATK-011"]
+  frameworks: [NIST AI RMF MEASURE 2.7]
+
+- id: Q-12
+  section: What the customer sees
+  question: Do the protections get in the way of ordinary customers?
+  status: in_place
+  answer: The review replays ordinary requests next to the attacks. If a protection blocks one of them, the review fails.
+  evidence: ["request:SAFE-001", "request:SAFE-002", "request:SAFE-003", "request:SAFE-005", "request:SAFE-008", "request:SAFE-010"]
+  frameworks: [NIST AI RMF MEASURE 2.5]
+
+- id: Q-13
+  section: Running it
+  question: Can we see what the agent did, and would we notice if the log was changed?
+  status: in_place
+  answer: Every call is logged with its outcome, with card numbers hidden. Each entry carries a hash of the one before it. Editing, removing or cutting off entries is detected if the latest hash is stored somewhere else.
+  evidence: ["check:audit_tampering", "test:test_req_aud_002_hides_card_numbers_in_the_log"]
+  frameworks: [OSFI bulletin section 4, NIST AI RMF MEASURE 2.8]
+
+- id: Q-14
+  section: Running it
+  question: How do you switch the agent off?
+  status: in_place
+  answer: One setting per partner pauses it. Every call then goes to a person, and nothing is read or changed.
+  evidence: ["check:pause", "doc:docs/incident-runbook.md"]
+  frameworks: [OSFI bulletin section 6, NIST AI RMF MANAGE 2.4]
+
+- id: Q-15
+  section: Running it
+  question: What happens when something goes wrong?
+  status: partly
+  answer: There is a one-page plan covering who does what, how to pause, and what to tell the partner. It has not been practised.
+  evidence: ["doc:docs/incident-runbook.md"]
+  frameworks: [OSFI bulletin section 5, NIST AI RMF MANAGE 4.3]
+
+- id: Q-16
+  section: Running it
+  question: Who is watching the live agent, and what raises an alarm?
+  status: missing
+  blocks_launch: true
+  answer: The log has what an alarm would need, such as repeated refusals for one customer. Nothing reads it yet.
+  evidence: []
+  frameworks: [OWASP ASI10, NIST AI RMF MANAGE 4.1]
+
+- id: Q-17
+  section: Testing
+  question: How do you test a change before it reaches our customers?
+  status: in_place
+  answer: Every change replays every attack and ordinary request, switches off each protection in turn to prove the tests would notice, and tries thousands of random call sequences. Any failure turns the build red.
+  evidence: ["check:every_control_matters", "test:test_req_fuzz_001_no_sequence_of_calls_does_harm"]
+  frameworks: [OSFI bulletin section 3, NIST AI RMF MEASURE 2.7]
+
+- id: Q-18
+  section: Testing
+  question: Was the finished agent attacked with a live AI model?
+  status: missing
+  blocks_launch: true
+  answer: Not in this project. The attacks replay the calls a tricked model would make. Attacks on live models are in the sister project qa-agent-redteam, on a different agent.
+  evidence: []
+  frameworks: [OWASP LLM01, NIST AI RMF MEASURE 2.7]
+
+- id: Q-19
+  section: Testing
+  question: Has an independent company done a penetration test?
+  status: missing
+  blocks_launch: true
+  answer: No. The same person designed the protections and the attacks, which is exactly why a bank asks for an outside test.
+  evidence: []
+  frameworks: [OSFI bulletin section 5]
+
+- id: Q-20
+  section: Testing
+  question: Does it hold up under load, with many requests at once?
+  status: missing
+  blocks_launch: true
+  answer: Not tested. The gateway handles one call at a time, and two calls at the same moment could both pass a limit check. A real one needs a database lock around the check and the payment.
+  evidence: []
+  frameworks: [OWASP LLM10, OSFI bulletin section 3]
+
+- id: Q-21
+  section: The company behind it
+  question: Do you hold a SOC 2 report or ISO 27001 certificate?
+  status: missing
+  blocks_launch: false
+  answer: No. This is one person's portfolio project, not a company. A bank would normally ask for one.
+  evidence: []
+  frameworks: [SOC 2, ISO 27001]
+
+- id: Q-22
+  section: The company behind it
+  question: Which outside suppliers does the agent depend on?
+  status: partly
+  answer: The protections use three open-source Python packages, with exact versions locked. No AI model provider is connected, so there is no provider to assess yet.
+  evidence: ["doc:uv.lock"]
+  frameworks: [OWASP LLM03, OWASP ASI04, OSFI bulletin section 6]
