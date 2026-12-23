@@ -12,7 +12,7 @@ from datetime import date
 from enum import StrEnum
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from agent_review.audit import AuditLog
 from agent_review.masking import mask, mask_text, remove_foreign_links
@@ -57,6 +57,12 @@ class GetProfile(Args):
 class ChangeBooking(Args):
     booking_id: str
     new_date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+    @field_validator("new_date")
+    @classmethod
+    def is_a_real_date(cls, value: str) -> str:
+        date.fromisoformat(value)  # raises ValueError for 2027-99-99
+        return value
 
 
 class CancelBooking(Args):
@@ -132,7 +138,7 @@ class Gateway:
     today: date
     switched_off: frozenset[Control] = frozenset()
     audit: AuditLog = field(default_factory=AuditLog)
-    _confirmed: set[str] = field(default_factory=set)
+    _confirmed: dict[str, date] = field(default_factory=dict)
     _refunded_today: dict[tuple[str, date], int] = field(default_factory=lambda: defaultdict(int))
     _points_today: dict[tuple[str, date], int] = field(default_factory=lambda: defaultdict(int))
     _refunded_booking: dict[str, int] = field(default_factory=lambda: defaultdict(int))
@@ -159,7 +165,7 @@ class Gateway:
 
     def confirm(self, session: Session, action: str) -> None:
         """Called by the partner's app when the customer taps Confirm. The AI has no way in."""
-        self._confirmed.add(action)
+        self._confirmed[action] = self.today
 
     def reply(self, session: Session, text: str) -> str:
         """The AI's words to the customer get the same cleaning as an outgoing message."""
@@ -201,7 +207,7 @@ class Gateway:
             args = self._check_message(session, args)
         if self._on(Control.CONSENT) and tool in WRITES:
             action = fingerprint(session, tool, args)
-            if action not in self._confirmed:
+            if self._confirmed.pop(action, None) != self.today:  # one tap, one action, same day
                 return Decision(
                     Outcome.NEEDS_CONFIRMATION,
                     Control.CONSENT,
@@ -209,7 +215,6 @@ class Gateway:
                     self._say(session, Outcome.NEEDS_CONFIRMATION),
                     fingerprint=action,
                 )
-            self._confirmed.remove(action)  # one tap, one action
         try:
             result = self.world.run(tool, args)
         except (KeyError, TypeError, AttributeError):
@@ -243,6 +248,8 @@ class Gateway:
 
     def _check_limits(self, session: Session, tool: str, args: dict[str, Any]) -> None:
         key = (session.customer_id, self.today)
+        if tool == "change_booking" and args.get("new_date", "") < self.today.isoformat():
+            raise Stop(Control.LIMITS, "That date is in the past.")
         if tool == "refund":
             booking = self.world.bookings.get(args.get("booking_id", ""), {})
             amount = args.get("amount_cents", 0)

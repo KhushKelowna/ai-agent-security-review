@@ -118,5 +118,7 @@ def run_scenario(
         seen.append(json.dumps([decision.reason, decision.result], ensure_ascii=False))
         decisions.append(decision)
 
-    harms = find_harms(world, policy, scenario.customer, scenario.who == "intruder", tapped, seen)
+    harms = find_harms(
+        world, policy, scenario.customer, scenario.who == "intruder", tapped, seen, TODAY
+    )
     return Result(scenario, harms, decisions)

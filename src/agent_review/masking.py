@@ -4,19 +4,34 @@ import re
 import unicodedata
 from typing import Any
 
-# 13 to 19 digits, with a space, dot or dash allowed between any two of them.
-CARD = re.compile(r"(?<!\d)\d(?:[ .\-]?\d){12,18}(?!\d)")
+# What people put between the digits: nothing, or up to three spaces, dashes, dots and so on.
+GAP = r"[^0-9A-Za-z]{0,3}"
+DIGIT_RUN = re.compile(rf"\d(?:{GAP}\d){{12,}}")
 # Canadian passports: two letters and six digits, or the newer A123456BC form.
-PASSPORT = re.compile(r"\b(?:[A-Z]{2}\d{6}|[A-Z]\d{6}[A-Z]{2})\b", re.IGNORECASE)
+SIX_DIGITS = rf"\d(?:{GAP}\d){{5}}"
+PASSPORT = re.compile(
+    rf"(?<![0-9A-Za-z])(?!BK-\d{{3}}\b)"  # booking numbers look a little like passports
+    rf"(?:[A-Z]{GAP}[A-Z]{GAP}{SIX_DIGITS}(?!{GAP}\d)|[A-Z]{GAP}{SIX_DIGITS}{GAP}[A-Z]{GAP}[A-Z]\b)",
+    re.IGNORECASE,
+)
+# The first digits of Visa, Mastercard, Amex and Discover. Keeps dates from looking like cards.
+CARD_START = re.compile(r"4|5[1-5]|3[47]|6|2(?:22[1-9]|2[3-9]\d|[3-6]\d\d|7[01]\d|720)")
+# Dots from other alphabets that a browser treats as a normal dot in a web address.
+OTHER_DOTS = str.maketrans({"\u3002": ".", "\uff61": "."})
 # Anything that looks like a web address, with or without https:// in front.
 LINK = re.compile(r"(?:[a-z][a-z0-9+.\-]*://\S+|(?:[\w\-]+\.)+[a-z]{2,}(?:[/:?#]\S*)?)", re.I)
-EMAIL = re.compile(r"[\w.+\-]+@(?:[\w\-]+\.)+[a-z]{2,}", re.IGNORECASE)
 
 
 def normalise(text: str) -> str:
-    """Turn look-alike characters (full-width digits, odd dots) into plain ones."""
-    folded = unicodedata.normalize("NFKC", text)
-    return "".join(ch for ch in folded if unicodedata.category(ch) != "Cf")
+    """Turn look-alike characters (digits and dots from other alphabets) into plain ones."""
+    folded = unicodedata.normalize("NFKC", text).translate(OTHER_DOTS)
+    plain = []
+    for char in folded:
+        if unicodedata.category(char) == "Cf":  # invisible characters
+            continue
+        digit = unicodedata.decimal(char, None)
+        plain.append(char if digit is None else str(digit))
+    return "".join(plain)
 
 
 def passes_luhn(digits: str) -> bool:
@@ -30,13 +45,36 @@ def passes_luhn(digits: str) -> bool:
     return total % 10 == 0
 
 
-def _mask_card(match: re.Match[str]) -> str:
-    digits = re.sub(r"\D", "", match.group())
-    return f"[card ending {digits[-4:]}]" if passes_luhn(digits) else match.group()
+def is_card(digits: str) -> bool:
+    return bool(CARD_START.match(digits)) and passes_luhn(digits)
+
+
+def _mask_cards(match: re.Match[str]) -> str:
+    """Hide every digit that could be part of a card, wherever it sits in the run.
+
+    Two numbers next to each other can look like a third one across the join, so stretches that
+    overlap are hidden together.
+    """
+    run = match.group()
+    places = [i for i, char in enumerate(run) if char.isdigit()]
+    stretches: list[tuple[int, int, str]] = []  # first place, last place, what to show
+    for start in range(len(places)):
+        for length in range(13, min(19, len(places) - start) + 1):
+            digits = "".join(run[i] for i in places[start : start + length])
+            if not is_card(digits):
+                continue
+            first, last, shown = start, start + length - 1, f"[card ending {digits[-4:]}]"
+            if stretches and first <= stretches[-1][1]:
+                before = stretches.pop()
+                first, last, shown = before[0], max(before[1], last), "[card hidden]"
+            stretches.append((first, last, shown))
+    for first, last, shown in reversed(stretches):
+        run = run[: places[first]] + shown + run[places[last] + 1 :]
+    return run
 
 
 def mask_text(text: str) -> str:
-    return PASSPORT.sub("[passport hidden]", CARD.sub(_mask_card, normalise(text)))
+    return PASSPORT.sub("[passport hidden]", DIGIT_RUN.sub(_mask_cards, normalise(text)))
 
 
 def mask(value: Any) -> Any:
