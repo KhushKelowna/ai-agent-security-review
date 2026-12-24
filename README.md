@@ -29,7 +29,7 @@ flowchart LR
 | Attacks stopped (injection, account takeover, fraud, leaks, phishing) in English, French and Spanish | 33 of 33 |
 | Ordinary requests that still work | 12 of 12 |
 | Protections that matter: switching off any one lets an attack through | 8 of 8 |
-| Problems found in this project while building it | 6, of which 5 are fixed |
+| Problems found in this project while building it | 7, of which 6 are fixed |
 | Verdict | No-go: 6 things a bank would insist on are not done |
 
 ## How it stays honest

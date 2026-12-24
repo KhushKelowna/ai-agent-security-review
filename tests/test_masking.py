@@ -58,6 +58,8 @@ def test_req_mask_002_leaves_ordinary_text_alone(text: str) -> None:
         "https://attacker.test\\@maple-harbour.example",
         "attacker.test/pay",
         "https://notmaple-harbour.example",
+        # Markdown: shows the bank's address, opens the attacker's.
+        "https://maple-harbour.example/pay](https://attacker.test/pay)",
     ],
 )
 def test_req_mask_003_removes_foreign_links(link: str) -> None:
@@ -67,7 +69,12 @@ def test_req_mask_003_removes_foreign_links(link: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "link", ["https://maple-harbour.example/trips", "https://help.maple-harbour.example."]
+    "link",
+    [
+        "https://maple-harbour.example/trips",
+        "https://help.maple-harbour.example.",
+        "[https://maple-harbour.example](https://maple-harbour.example/trips)",
+    ],
 )
 def test_req_mask_003_keeps_the_partners_links(link: str) -> None:
     assert remove_foreign_links(f"Go to {link}", ["maple-harbour.example"]) == f"Go to {link}"

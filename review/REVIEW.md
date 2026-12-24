@@ -263,3 +263,10 @@ Related to: OWASP LLM03, OWASP ASI04, OSFI bulletin section 6
 - How it was found: Reading the code against the go-live checklist.
 - What happened: The limit check and the payment are two steps. A second call between them would see the old total.
 - What it needs: A database lock around both steps, and a load test to prove it.
+
+### F-7: A Markdown link could show the bank's address and open the attacker's
+
+- Severity: high, fixed
+- How it was found: Adding one more disguised link to the unit test, which failed.
+- What happened: The filter read "[bank address](attacker address)" as one link and only checked the first address.
+- Fix: Both addresses are checked, and the link is removed unless both belong to the partner.

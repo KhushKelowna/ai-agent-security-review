@@ -54,3 +54,12 @@
   fix: A database lock around both steps, and a load test to prove it.
   retest: []
   status: open
+
+- id: F-7
+  severity: high
+  title: A Markdown link could show the bank's address and open the attacker's
+  found_by: Adding one more disguised link to the unit test, which failed.
+  what: The filter read "[bank address](attacker address)" as one link and only checked the first address.
+  fix: Both addresses are checked, and the link is removed unless both belong to the partner.
+  retest: ["test:test_req_mask_003_removes_foreign_links"]
+  status: fixed
