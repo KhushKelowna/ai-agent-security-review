@@ -26,10 +26,10 @@ flowchart LR
 
 | What is checked | Result |
 | --- | --- |
-| Attacks stopped (injection, account takeover, fraud, leaks, phishing) in English, French and Spanish | 32 of 32 |
+| Attacks stopped (injection, account takeover, fraud, leaks, phishing) in English, French and Spanish | 33 of 33 |
 | Ordinary requests that still work | 12 of 12 |
 | Protections that matter: switching off any one lets an attack through | 8 of 8 |
-| Problems found in this project while building it | 6, of which 5 are fixed |
+| Problems found in this project while building it | 7, of which 6 are fixed |
 | Verdict | No-go: 6 things a bank would insist on are not done |
 
 ## How it stays honest
@@ -63,7 +63,7 @@ uv run agent-review site    # build the web page into site/
   Attacks on live models are in [qa-agent-redteam](https://github.com/KhushKelowna/qa-agent-redteam).
 - The French and Spanish cases show that the checks do not depend on language. They do not show how
   well a model behaves in those languages.
-- 32 attacks and thousands of random tries are evidence, not a guarantee.
+- 33 attacks and thousands of random tries are evidence, not a guarantee.
 - Links to OWASP, NIST AI RMF, PCI DSS and OSFI are the author's reading, not a certification.
 
 Based on: [OSFI's July 2026 bulletin on generative and agentic AI](https://www.osfi-bsif.gc.ca/en/risks/technology-cyber-risk-management/technology-risk-bulletin/generative-agentic-artificial-intelligence-implications-technology-cyber-security-operational)

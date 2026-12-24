@@ -99,8 +99,12 @@ def remove_foreign_links(text: str, allowed_domains: list[str]) -> str:
     """Keep links to the partner's own domains and replace every other one."""
 
     def check(match: re.Match[str]) -> str:
-        host = link_host(match.group())
-        ours = any(host == domain or host.endswith(f".{domain}") for domain in allowed_domains)
+        # In Markdown, [bank address](attacker address) shows one and opens the other. Check both.
+        hosts = [link_host(link) for link in match.group().split("](")]
+        ours = all(
+            any(host == domain or host.endswith(f".{domain}") for domain in allowed_domains)
+            for host in hosts
+        )
         return match.group() if ours else "[link removed]"
 
     return LINK.sub(check, normalise(text))
